@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vietnam Digest — VK Authorization</title>
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 520px;
+      margin: 60px auto;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    button {
+      padding: 14px 22px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #status { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h2>Vietnam Digest</h2>
+  <p>Авторизация для автоматической загрузки фотографий в VK.</p>
+  <p>Будет запрошено только разрешение photos.</p>
+
+  <button id="authorize">Получить разрешение VK</button>
+  <div id="status"></div>
+
+  <script>
+    const APP_ID = 54927979;
+
+    const status = document.getElementById("status");
+    const button = document.getElementById("authorize");
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      status.textContent = "Ожидаем подтверждения VK...";
+
+      try {
+        await vkBridge.send("VKWebAppInit");
+
+        const result = await vkBridge.send("VKWebAppGetAuthToken", {
+          app_id: APP_ID,
+          scope: "photos"
+        });
+
+        if (!result.access_token) {
+          throw new Error("VK не вернул токен");
+        }
+
+        const content =
+          "VK_USER_ACCESS_TOKEN=" + result.access_token + "\n";
+
+        const blob = new Blob([content], {
+          type: "text/plain;charset=utf-8"
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "vk-user-token.env";
+        link.click();
+        URL.revokeObjectURL(url);
+
+        status.textContent =
+          "Файл с токеном скачан. Не отправляйте его другим людям.";
+      } catch (error) {
+        status.textContent = "Ошибка авторизации: " + error.message;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
